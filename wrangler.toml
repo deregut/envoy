@@ -1,0 +1,87 @@
+#:schema node_modules/wrangler/config-schema.json
+# Cloudflare Workers configuration.
+# Project: Envoy.
+# Replace every placeholder id below with your own (see README → Deploy).
+name = "envoy"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# Dashboard SPA served by Workers Static Assets (built into ./public by `npm run build:dashboard`).
+# API/webhook routes always hit the Worker first.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/webhooks/*", "/gdpr/*", "/health"]
+
+[observability]
+enabled = true
+
+# ---------------------------------------------------------------------------
+# Plain configuration (non-secret). Secrets go in `wrangler secret put` —
+# see .dev.vars.example for the full list.
+# ---------------------------------------------------------------------------
+[vars]
+# APP_NAME = ""                                  # optional override of the localized "app.name" message
+DEFAULT_LANGUAGE = "en"
+PUBLIC_URL = ""                                  # e.g. https://envoy.example.workers.dev (used for links; defaults to request origin)
+AI_PROVIDER = "workers-ai"                       # workers-ai | openai | groq | openai-compatible
+AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+AI_BASE_URL = ""                                 # only for openai-compatible (e.g. https://my-llm.example.com/v1)
+HISTORY_WINDOW = "20"                            # messages of context loaded from D1
+MAX_TOOL_ITERATIONS = "4"
+ENABLED_TOOLS = "calculator,current_time,web_search,save_memory"
+WEB_SEARCH_PROVIDER = "none"                     # none | tavily | brave | searxng
+WEB_SEARCH_ENDPOINT = ""                         # searxng base URL
+MEMORY_ENABLED = "true"
+MEMORY_BACKUP = "false"                          # also mirror memories to object storage
+ENCRYPT_MESSAGES = "false"                       # AES-GCM encrypt message content at rest
+STORAGE_PROVIDER = "r2"                          # r2 | s3 | none
+STORAGE_ENDPOINT = ""                            # s3: e.g. https://s3.us-east-1.amazonaws.com, https://s3.us-west-004.backblazeb2.com, http://minio:9000
+STORAGE_BUCKET = ""
+STORAGE_REGION = "auto"
+STORAGE_FORCE_PATH_STYLE = "true"
+RATE_LIMIT_PER_MINUTE = "20"                     # per user
+PLATFORM_RATE_LIMIT_PER_MINUTE = "600"           # per platform (all users)
+NEW_USER_ROLE = "user"                           # guest | user
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "envoy-db"
+database_id = "00000000-0000-0000-0000-000000000000"   # wrangler d1 create envoy-db
+migrations_dir = "migrations"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "00000000000000000000000000000000"                # wrangler kv namespace create envoy-kv
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "envoy-files"                         # wrangler r2 bucket create envoy-files
+
+# Queues: webhooks enqueue normalized events, the consumer runs the AI and replies.
+# Remove both blocks to process inline (ctx.waitUntil) instead.
+[[queues.producers]]
+binding = "QUEUE"
+queue = "envoy-events"
+
+[[queues.consumers]]
+queue = "envoy-events"
+max_batch_size = 10
+max_batch_timeout = 2
+max_retries = 3
+dead_letter_queue = "envoy-events-dlq"
+
+# Durable Objects: one ConversationSession per chat serializes processing and
+# broadcasts live updates to dashboard WebSocket viewers.
+[[durable_objects.bindings]]
+name = "CONVERSATIONS"
+class_name = "ConversationSession"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ConversationSession"]

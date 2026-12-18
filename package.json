@@ -1,0 +1,37 @@
+{
+  "name": "envoy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-platform AI agent chat platform on the Cloudflare edge (Workers, D1, KV, R2/S3, Queues, Durable Objects).",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "gen:locales": "node scripts/gen-locales.mjs",
+    "validate:locales": "node scripts/gen-locales.mjs --strict",
+    "build:dashboard": "node scripts/build-dashboard.mjs",
+    "dev": "npm run gen:locales && npm run build:dashboard && wrangler dev",
+    "test": "npm run gen:locales && vitest run",
+    "test:watch": "npm run gen:locales && vitest",
+    "typecheck": "npm run gen:locales && tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json && tsc --noEmit -p dashboard/tsconfig.json",
+    "build": "npm run validate:locales && npm run build:dashboard && wrangler deploy --dry-run --outdir dist",
+    "deploy": "npm run validate:locales && npm run build:dashboard && wrangler deploy",
+    "db:migrate": "wrangler d1 migrations apply DB --remote",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "discord:register": "node scripts/register-discord-commands.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "aws4fetch": "^1.0.20"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.50.0"
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+public/app.js
+public/app.js.map
+public/app.css
+public/index.html
+src/i18n/locales.generated.ts
+coverage/
+*.log
+.DS_Store

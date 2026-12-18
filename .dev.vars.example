@@ -1,0 +1,30 @@
+# Copy to .dev.vars for `wrangler dev`. In production set each with:
+#   npx wrangler secret put <NAME>
+# Never commit real values.
+
+# --- required ---
+ADMIN_TOKEN=change-me-long-random-string          # dashboard login (Bearer token)
+ENCRYPTION_KEY=base64-32-bytes                     # openssl rand -base64 32 (AES-GCM for stored keys/tokens, signed links)
+
+# --- AI (only the one matching AI_PROVIDER is needed; Workers AI needs none) ---
+AI_API_KEY=                                        # OpenAI / Groq / OpenAI-compatible key
+
+# --- Telegram ---
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=                           # any random string 1-256 chars [A-Za-z0-9_-]
+
+# --- Discord ---
+DISCORD_APPLICATION_ID=
+DISCORD_PUBLIC_KEY=                                # hex, from the Developer Portal
+DISCORD_BOT_TOKEN=                                 # only for scripts/register-discord-commands.mjs and media
+
+# --- Slack ---
+SLACK_SIGNING_SECRET=
+SLACK_BOT_TOKEN=                                   # xoxb-...
+
+# --- Web search tool (optional) ---
+WEB_SEARCH_API_KEY=
+
+# --- S3-compatible storage (only when STORAGE_PROVIDER=s3) ---
+STORAGE_ACCESS_KEY_ID=
+STORAGE_SECRET_ACCESS_KEY=
