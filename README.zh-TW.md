@@ -2,7 +2,7 @@
 
 [English](README.md) · **正體中文**
 
-Envoy（使者）是一個完全運行在 Cloudflare 邊緣網路上的開源 AI 代理聊天平台：一個 Worker 同時提供 Telegram、Discord、Slack 機器人、管理後台，以及具備工具呼叫能力的 AI 代理；資料存放於 D1、KV、R2（或任何 S3 相容儲存）、Queues 與 Durable Objects。
+Envoy（使者）是一個完全運行在 Cloudflare 邊緣網路上的開源 AI 代理聊天平台：一個 Worker 同時提供 Telegram、Discord、Slack 機器人、管理後台，以及具備工具呼叫能力的 AI 代理；資料存放於 D1、KV、Queues 與 Durable Objects；檔案儲存為選用，可使用 R2 或任何 S3 相容儲存。
 
 - **多平台**：Telegram、Discord、Slack 共用統一的轉接器介面（驗證、解析為標準化事件、傳送、按鈕、媒體）。
 - **多語系、零寫死語言**：語言由 `locales/*.json` 於建置時自動探索，並可在執行期透過管理後台或 KV 新增。目前內建 English 與正體中文。
@@ -97,10 +97,11 @@ npm test                              # 130 項測試
    npx wrangler login
    npx wrangler d1 create envoy-db                 # → database_id
    npx wrangler kv namespace create envoy-kv       # → kv id
-   npx wrangler r2 bucket create envoy-files       # 僅在 STORAGE_PROVIDER=r2 時需要
    npx wrangler queues create envoy-events
    npx wrangler queues create envoy-events-dlq
    ```
+
+   不需要 R2 bucket：檔案儲存預設關閉（`STORAGE_PROVIDER = "none"`）。如需啟用，請見〈儲存空間〉一節。
 
 2. **設定 secret**（只需設定會用到的）：
 
@@ -221,11 +222,13 @@ settings:
 
 ## 儲存空間
 
+檔案儲存為選用功能，預設關閉；R2 與 S3 都需自行啟用。其餘功能（聊天、D1 中的記憶、GDPR 匯出／刪除）不需要它也能運作。
+
 | `STORAGE_PROVIDER` | 後端 | 設定 |
 | --- | --- | --- |
-| `r2`（預設） | Cloudflare R2，透過 `BUCKET` 綁定 | `wrangler.toml` 中的 `[[r2_buckets]]` |
+| `none`（預設） | 檔案會被確認接收但不會保存 | — |
+| `r2` | Cloudflare R2，透過 `BUCKET` 綁定 | 先執行 `wrangler r2 bucket create envoy-files`，再取消 `wrangler.toml` 中 `[[r2_buckets]]` 的註解 |
 | `s3` | AWS S3、Backblaze B2、MinIO、Wasabi、R2 的 S3 API…（SigV4） | `STORAGE_ENDPOINT`、`STORAGE_BUCKET`、`STORAGE_REGION`、`STORAGE_FORCE_PATH_STYLE`，secret `STORAGE_ACCESS_KEY_ID`／`STORAGE_SECRET_ACCESS_KEY` |
-| `none` | 收到檔案但不保存 | — |
 
 範例：B2 使用 `STORAGE_ENDPOINT=https://s3.us-west-004.backblazeb2.com`、`STORAGE_REGION=us-west-004`；MinIO 使用 `STORAGE_ENDPOINT=http://minio:9000`、`STORAGE_FORCE_PATH_STYLE=true`。物件存放於 `users/<id>/…` 之下，GDPR 刪除時會一併清除。後台的「儲存空間」頁面會顯示目前使用的後端，並可執行寫入／讀取測試。設定錯誤時會自動退回 `none` 並記錄警告。
 

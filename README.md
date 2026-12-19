@@ -2,7 +2,7 @@
 
 **English** · [正體中文](README.zh-TW.md)
 
-Envoy is an open-source AI agent chat platform that runs entirely on the Cloudflare edge. One Worker serves Telegram, Discord and Slack bots, an admin dashboard, and a tool-calling AI agent. State lives in D1, KV, R2 (or any S3-compatible store), Queues and Durable Objects.
+Envoy is an open-source AI agent chat platform that runs entirely on the Cloudflare edge. One Worker serves Telegram, Discord and Slack bots, an admin dashboard, and a tool-calling AI agent. State lives in D1, KV, Queues and Durable Objects, with optional file storage on R2 or any S3-compatible store.
 
 - **Multi-platform:** Telegram, Discord and Slack sit behind one adapter interface. Each adapter handles request verification, parsing into a normalized event, sending, buttons and media.
 - **Multilingual with no hard-coded languages:** languages are discovered from `locales/*.json` at build time, and the dashboard and KV can add more at runtime. English and 正體中文 ship today.
@@ -97,10 +97,11 @@ npm test                              # 130 tests
    npx wrangler login
    npx wrangler d1 create envoy-db                 # → database_id
    npx wrangler kv namespace create envoy-kv       # → kv id
-   npx wrangler r2 bucket create envoy-files       # only if STORAGE_PROVIDER=r2
    npx wrangler queues create envoy-events
    npx wrangler queues create envoy-events-dlq
    ```
+
+   No R2 bucket is needed: file storage is off by default (`STORAGE_PROVIDER = "none"`). To turn it on, see [Storage](#storage).
 
 2. **Set secrets.** Only the ones you need:
 
@@ -146,7 +147,7 @@ The webhook URLs are listed on the dashboard's **Platforms** page: `https://<hos
 
 1. Create a bot with [@BotFather](https://t.me/BotFather) and copy the token into `TELEGRAM_BOT_TOKEN`. Choose a random `TELEGRAM_WEBHOOK_SECRET`.
 2. Open **Dashboard → Platforms → Register Telegram webhook and commands**. This calls `setWebhook` with your secret token and `setMyCommands` once for every discovered language. Telegram then sends the secret in `X-Telegram-Bot-Api-Secret-Token`, and Envoy rejects any request where it doesn't match.
-3. Commands: `/start /help /lang /reset /link /usage /exportmydata /deletemydata`. `/lang` shows an inline keyboard built from the languages Envoy has discovered. Photos and documents are saved to storage.
+3. Commands: `/start /help /lang /reset /link /usage /exportmydata /deletemydata`. `/lang` shows an inline keyboard built from the languages Envoy has discovered. Photos and documents are saved to storage when a storage provider is configured.
 
 ### Discord
 
@@ -221,11 +222,13 @@ The product name is the message `app.name` ("Envoy" / "使者"). You can overrid
 
 ## Storage
 
+File storage is optional and off by default. R2 and S3 are opt-in; everything else (chat, memory in D1, GDPR export/delete) works without it.
+
 | `STORAGE_PROVIDER` | Backend | Settings |
 | --- | --- | --- |
-| `r2` (default) | Cloudflare R2 through the `BUCKET` binding | `[[r2_buckets]]` in `wrangler.toml` |
+| `none` (default) | Files are acknowledged but not persisted | — |
+| `r2` | Cloudflare R2 through the `BUCKET` binding | `wrangler r2 bucket create envoy-files`, then uncomment `[[r2_buckets]]` in `wrangler.toml` |
 | `s3` | AWS S3, Backblaze B2, MinIO, Wasabi, R2's S3 API… (SigV4) | `STORAGE_ENDPOINT`, `STORAGE_BUCKET`, `STORAGE_REGION`, `STORAGE_FORCE_PATH_STYLE`, secrets `STORAGE_ACCESS_KEY_ID` / `STORAGE_SECRET_ACCESS_KEY` |
-| `none` | Files are acknowledged but not persisted | — |
 
 Examples: B2 uses `STORAGE_ENDPOINT=https://s3.us-west-004.backblazeb2.com` and `STORAGE_REGION=us-west-004`. MinIO uses `STORAGE_ENDPOINT=http://minio:9000` and `STORAGE_FORCE_PATH_STYLE=true`. Objects are stored under `users/<id>/…`, so a GDPR deletion removes them all. The dashboard's **Storage** page shows the active backend and can run a write/read test. A misconfigured provider falls back to `none` with a warning.
 

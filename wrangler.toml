@@ -37,7 +37,7 @@ WEB_SEARCH_ENDPOINT = ""                         # searxng base URL
 MEMORY_ENABLED = "true"
 MEMORY_BACKUP = "false"                          # also mirror memories to object storage
 ENCRYPT_MESSAGES = "false"                       # AES-GCM encrypt message content at rest
-STORAGE_PROVIDER = "r2"                          # r2 | s3 | none
+STORAGE_PROVIDER = "none"                        # none (default) | r2 | s3 — storage is optional; see README → Storage
 STORAGE_ENDPOINT = ""                            # s3: e.g. https://s3.us-east-1.amazonaws.com, https://s3.us-west-004.backblazeb2.com, http://minio:9000
 STORAGE_BUCKET = ""
 STORAGE_REGION = "auto"
@@ -59,9 +59,14 @@ migrations_dir = "migrations"
 binding = "KV"
 id = "00000000000000000000000000000000"                # wrangler kv namespace create envoy-kv
 
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "envoy-files"                         # wrangler r2 bucket create envoy-files
+# Optional file storage (photos/documents, memory backups). Off by default.
+# To use Cloudflare R2: `wrangler r2 bucket create envoy-files`, uncomment the
+# block below and set STORAGE_PROVIDER = "r2".
+# To use any S3-compatible store instead: set STORAGE_PROVIDER = "s3" plus the
+# STORAGE_* vars above and the STORAGE_ACCESS_KEY_ID / STORAGE_SECRET_ACCESS_KEY secrets.
+# [[r2_buckets]]
+# binding = "BUCKET"
+# bucket_name = "envoy-files"
 
 # Queues: webhooks enqueue normalized events, the consumer runs the AI and replies.
 # Remove both blocks to process inline (ctx.waitUntil) instead.

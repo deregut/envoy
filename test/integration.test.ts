@@ -207,6 +207,14 @@ describe('telegram end to end (inline processing)', () => {
     const none = setup();
     await tg(none.env, { document: { file_id: 'F', file_name: 'b.pdf' } });
     expect(lastText()).toContain('File storage is disabled');
+
+    // R2 selected but no BUCKET binding at all (e.g. the [[r2_buckets]] block is commented out): no crash, just not persisted.
+    const unbound = setup({ STORAGE_PROVIDER: 'r2', MEMORY_BACKUP: 'true' });
+    await tg(unbound.env, { document: { file_id: 'F', file_name: 'c.pdf' } });
+    expect(lastText()).toContain('File storage is disabled');
+    await tgCmd(unbound.env, '/deletemydata');
+    await tgCallback(unbound.env, 'delete:yes');
+    expect(lastText()).toBe('All of your data has been deleted. Goodbye!');
   });
 
   it('/deletemydata asks for confirmation and erases everything', async () => {
@@ -356,6 +364,9 @@ describe('admin API', () => {
     expect((await call(env, `/api/admin/users/${id}`, { method: 'PATCH', headers: auth, body: JSON.stringify({ daily_token_quota: -1 }) })).status).toBe(400);
     const stats = (await (await call(env, '/api/admin/stats', { headers: auth })).json()) as any;
     expect(stats).toMatchObject({ users: 1, messages: 2, requestsToday: 1 });
+    expect(stats.days).toHaveLength(14);
+    expect(stats.days.at(-1)).toMatchObject({ requests: 1 });
+    expect(stats.days.slice(0, 13).every((d: any) => d.requests === 0)).toBe(true);
     const chats = (await (await call(env, '/api/admin/conversations', { headers: auth })).json()) as any;
     expect(chats.chats[0]).toMatchObject({ chat_key: 'telegram:7', messages: 2 });
     const msgs = (await (await call(env, `/api/admin/conversations/messages?chat_key=telegram:7&user_id=${id}`, { headers: auth })).json()) as any;

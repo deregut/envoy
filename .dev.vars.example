@@ -25,6 +25,7 @@ SLACK_BOT_TOKEN=                                   # xoxb-...
 # --- Web search tool (optional) ---
 WEB_SEARCH_API_KEY=
 
-# --- S3-compatible storage (only when STORAGE_PROVIDER=s3) ---
+# --- Optional file storage. Default STORAGE_PROVIDER=none (files not persisted).
+#     R2 and S3 are opt-in: these two are only needed when STORAGE_PROVIDER=s3. ---
 STORAGE_ACCESS_KEY_ID=
 STORAGE_SECRET_ACCESS_KEY=

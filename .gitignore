@@ -10,3 +10,4 @@ src/i18n/locales.generated.ts
 coverage/
 *.log
 .DS_Store
+wrangler.deploy.toml
