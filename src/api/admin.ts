@@ -56,6 +56,16 @@ const intOrNull = (v: unknown): number | null => {
 // --- session / stats -------------------------------------------------------
 route('GET', '/session', async (_req, env) => json({ ok: true, defaultLanguage: (await loadConfig(env)).defaultLanguage }));
 
+/** The last `n` UTC days, oldest first, with zero rows for days without usage. */
+function lastDays(n: number, rows: { day: string; requests: number; tokens: number }[]) {
+  const byDay = new Map(rows.map((r) => [r.day, r]));
+  return Array.from({ length: n }, (_, i) => {
+    const day = utcDay(Date.now() - (n - 1 - i) * 86400_000);
+    const r = byDay.get(day);
+    return { day, requests: Number(r?.requests ?? 0), tokens: Number(r?.tokens ?? 0) };
+  });
+}
+
 route('GET', '/stats', async (_req, env) => {
   const today = utcDay();
   const since = utcDay(Date.now() - 13 * 86400_000);
@@ -71,7 +81,7 @@ route('GET', '/stats', async (_req, env) => {
     messages: messages?.n ?? 0,
     requestsToday: todayRow?.requests ?? 0,
     tokensToday: todayRow?.tokens ?? 0,
-    days: days.results ?? [],
+    days: lastDays(14, (days.results ?? []) as { day: string; requests: number; tokens: number }[]),
     byPlatform: byPlatform.results ?? [],
   });
 });

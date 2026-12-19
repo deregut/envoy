@@ -1,0 +1,7 @@
+# Workers Static Assets response headers for the dashboard.
+# frame-ancestors is ignored in a <meta> CSP, so clickjacking protection is sent here.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
